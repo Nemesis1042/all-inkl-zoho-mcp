@@ -6,10 +6,15 @@ import { ZohoClient } from "./clients/zoho-client.js";
 import { registerFTPTools } from "./tools/ftp-tools.js";
 import { registerMailTools } from "./tools/mail-tools.js";
 
-const server = new Server({
-  name: "all-inkl-zoho-mcp",
-  version: "1.0.0",
-});
+const server = new Server(
+  {
+    name: "all-inkl-zoho-mcp",
+    version: "1.0.0",
+  },
+  {
+    capabilities: {},
+  }
+);
 
 // Initialize API clients
 const allinklClient = new AllInklClient(
@@ -175,11 +180,12 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 // Handle tool execution
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
+  const toolArgs = (args as Record<string, unknown>) || {};
 
   try {
     // FTP operations
     if (name === "ftp_list_files") {
-      const result = await allinklClient.listFiles(args.path as string);
+      const result = await allinklClient.listFiles(toolArgs.path as string);
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       };
@@ -187,8 +193,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (name === "ftp_upload_file") {
       const result = await allinklClient.uploadFile(
-        args.remote_path as string,
-        args.file_content as string
+        toolArgs.remote_path as string,
+        toolArgs.file_content as string
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -196,7 +202,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     if (name === "ftp_delete_file") {
-      const result = await allinklClient.deleteFile(args.file_path as string);
+      const result = await allinklClient.deleteFile(toolArgs.file_path as string);
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       };
@@ -204,7 +210,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (name === "ftp_create_directory") {
       const result = await allinklClient.createDirectory(
-        args.directory_path as string
+        toolArgs.directory_path as string
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -214,8 +220,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     // Mail operations
     if (name === "mail_list_mails") {
       const result = await zohoClient.listMails(
-        args.folder_id as string,
-        (args.limit as number) || 20
+        toolArgs.folder_id as string,
+        (toolArgs.limit as number) || 20
       );
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -224,11 +230,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     if (name === "mail_send") {
       const result = await zohoClient.sendMail({
-        to: args.to as string,
-        subject: args.subject as string,
-        body: args.body as string,
-        cc: (args.cc as string) || undefined,
-        bcc: (args.bcc as string) || undefined,
+        to: toolArgs.to as string,
+        subject: toolArgs.subject as string,
+        body: toolArgs.body as string,
+        cc: (toolArgs.cc as string) || undefined,
+        bcc: (toolArgs.bcc as string) || undefined,
       });
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
@@ -236,14 +242,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     if (name === "mail_read") {
-      const result = await zohoClient.readMail(args.message_id as string);
+      const result = await zohoClient.readMail(toolArgs.message_id as string);
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       };
     }
 
     if (name === "mail_archive") {
-      const result = await zohoClient.archiveMail(args.message_id as string);
+      const result = await zohoClient.archiveMail(toolArgs.message_id as string);
       return {
         content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
       };

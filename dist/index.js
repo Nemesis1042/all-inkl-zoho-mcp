@@ -8,6 +8,8 @@ import { registerMailTools } from "./tools/mail-tools.js";
 const server = new Server({
     name: "all-inkl-zoho-mcp",
     version: "1.0.0",
+}, {
+    capabilities: {},
 });
 // Initialize API clients
 const allinklClient = new AllInklClient(process.env.ALLINKL_USERNAME || "", process.env.ALLINKL_PASSWORD || "");
@@ -163,59 +165,60 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 // Handle tool execution
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const { name, arguments: args } = request.params;
+    const toolArgs = args || {};
     try {
         // FTP operations
         if (name === "ftp_list_files") {
-            const result = await allinklClient.listFiles(args.path);
+            const result = await allinklClient.listFiles(toolArgs.path);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "ftp_upload_file") {
-            const result = await allinklClient.uploadFile(args.remote_path, args.file_content);
+            const result = await allinklClient.uploadFile(toolArgs.remote_path, toolArgs.file_content);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "ftp_delete_file") {
-            const result = await allinklClient.deleteFile(args.file_path);
+            const result = await allinklClient.deleteFile(toolArgs.file_path);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "ftp_create_directory") {
-            const result = await allinklClient.createDirectory(args.directory_path);
+            const result = await allinklClient.createDirectory(toolArgs.directory_path);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         // Mail operations
         if (name === "mail_list_mails") {
-            const result = await zohoClient.listMails(args.folder_id, args.limit || 20);
+            const result = await zohoClient.listMails(toolArgs.folder_id, toolArgs.limit || 20);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "mail_send") {
             const result = await zohoClient.sendMail({
-                to: args.to,
-                subject: args.subject,
-                body: args.body,
-                cc: args.cc || undefined,
-                bcc: args.bcc || undefined,
+                to: toolArgs.to,
+                subject: toolArgs.subject,
+                body: toolArgs.body,
+                cc: toolArgs.cc || undefined,
+                bcc: toolArgs.bcc || undefined,
             });
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "mail_read") {
-            const result = await zohoClient.readMail(args.message_id);
+            const result = await zohoClient.readMail(toolArgs.message_id);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
         }
         if (name === "mail_archive") {
-            const result = await zohoClient.archiveMail(args.message_id);
+            const result = await zohoClient.archiveMail(toolArgs.message_id);
             return {
                 content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
             };
